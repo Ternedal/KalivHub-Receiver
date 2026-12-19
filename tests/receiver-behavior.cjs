@@ -7,7 +7,7 @@ assert.ok(script,'inline script exists');
 const initialSmall=Object.fromEntries([...html.matchAll(/<button id="([^"]+)"[^>]*>(?:(?!<\/button>)[\s\S])*?<small>([^<]*)<\/small>/g)].map(m=>[m[1],m[2]]));
 assert.equal(initialSmall.devices,'Kun visning','harness reads the initial devices label from index.html');
 function element(id='',tagName='DIV'){
- const attributes={};const el={id,tagName,children:[],dataset:{},className:'',textContent:'',onclick:null,onkeydown:null,style:{},classList:{_v:new Set(),add(x){this._v.add(x)},remove(x){this._v.delete(x)},contains(x){return this._v.has(x)}},
+ const attributes={};const el={id,tagName,_attributes:attributes,children:[],dataset:{},className:'',textContent:'',onclick:null,onkeydown:null,style:{},classList:{_v:new Set(),add(x){this._v.add(x)},remove(x){this._v.delete(x)},contains(x){return this._v.has(x)}},
  setAttribute(k,v){attributes[k]=v},getAttribute(k){return attributes[k]||null},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs},getClientRects(){return []},getBoundingClientRect(){return {left:0,right:0,top:0,bottom:0}},click(){this.onclick?.()},querySelector(){return this.small||(this.small=Object.assign(element('small'),{textContent:initialSmall[id]||''}))}};return el;
 }
 function harness(){
@@ -40,8 +40,10 @@ function harness(){
  assert.equal(h.get('tiles').children[0].getAttribute('role'),'button');
  h.get('tiles').children[0].click();
  assert.equal(h.sent.length,1,'control request pending before timeout');
+ assert.equal(h.get('devices').querySelector('small').textContent,'Tryk for at styre','controls offered before timeout');
  h.setNow(146000);h.tick();
  assert.equal(h.get('indicator').className,'stale','timeout marks connection stale');
+ assert.equal(h.get('devices').querySelector('small').textContent,'Kun visning','timeout puts the label back to read-only');
  assert.equal(h.get('tiles').children[0].getAttribute('role'),null,'stale snapshot revokes control');
  h.receive({type:'control_capabilities',version:1,enabled:true});
  assert.equal(h.get('tiles').children[0].getAttribute('role'),null,'capabilities alone cannot re-enable stale controls');
@@ -190,6 +192,8 @@ function harness(){
  const tile=h.get('tiles').children[0];
  assert.equal(tile.children.length,3,'camera tile has no injected video element');
  assert.equal(tile.children[2].textContent.includes('example.invalid'),false,'camera credentials not rendered');
+ // The whole rendered dashboard, including attributes, dataset, class and style of every node.
+ assert.equal(JSON.stringify(h.get('tiles')).includes('example.invalid'),false,'stream URL appears nowhere in the rendered tiles');
 }
 {
  const h=harness();h.snapshot(1);h.setNow(146000);h.tick();
