@@ -6,6 +6,20 @@ assert.ok(script,'inline script exists');
 // Without this the harness starts every label empty and cannot tell "left alone" from "cleared".
 const initialSmall=Object.fromEntries([...html.matchAll(/<button id="([^"]+)"[^>]*>(?:(?!<\/button>)[\s\S])*?<small>([^<]*)<\/small>/g)].map(m=>[m[1],m[2]]));
 assert.equal(initialSmall.devices,'Kun visning','harness reads the initial devices label from index.html');
+// Every text reachable from a rendered node through data, recursively: own data
+// properties of every object (also non-enumerable ones, symbol-keyed values, and
+// those on arrays, Sets and Maps), array items, and Set/Map keys and values.
+// Not covered: values only held in closures, behind getters (not invoked), in
+// symbol descriptions, or in properties of function objects (functions are skipped).
+function reachableTexts(root){
+ const out=[],seen=new Set(),stack=[root];
+ while(stack.length){const v=stack.pop();
+  if(typeof v==='string'){out.push(v);continue}
+  if(v===null||typeof v!=='object'||seen.has(v))continue;seen.add(v);
+  if(v instanceof Set||v instanceof Map){for(const x of v)stack.push(x)}
+  for(const k of Reflect.ownKeys(v)){if(typeof k==='string')out.push(k);const d=Object.getOwnPropertyDescriptor(v,k);if(d&&'value' in d)stack.push(d.value)}}
+ return out;
+}
 function element(id='',tagName='DIV'){
  const attributes={};const el={id,tagName,_attributes:attributes,children:[],dataset:{},className:'',textContent:'',onclick:null,onkeydown:null,style:{},classList:{_v:new Set(),add(x){this._v.add(x)},remove(x){this._v.delete(x)},contains(x){return this._v.has(x)}},
  setAttribute(k,v){attributes[k]=v},getAttribute(k){return attributes[k]||null},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs},getClientRects(){return []},getBoundingClientRect(){return {left:0,right:0,top:0,bottom:0}},click(){this.onclick?.()},querySelector(){return this.small||(this.small=Object.assign(element('small'),{textContent:initialSmall[id]||''}))}};return el;
@@ -193,7 +207,17 @@ function harness(){
  assert.equal(tile.children.length,3,'camera tile has no injected video element');
  assert.equal(tile.children[2].textContent.includes('example.invalid'),false,'camera credentials not rendered');
  // The whole rendered dashboard, including attributes, dataset, class and style of every node.
- assert.equal(JSON.stringify(h.get('tiles')).includes('example.invalid'),false,'stream URL appears nowhere in the rendered tiles');
+ assert.equal(reachableTexts(h.get('tiles')).some(t=>t.includes('example.invalid')),false,'stream URL in no text reachable from the rendered tiles (properties, attributes, dataset, classList, children)');
+ {const hit=(v)=>reachableTexts(v).some(t=>t.includes('example.invalid'));
+  const own=new Set();Object.defineProperty(own,'url',{value:'u-example.invalid',enumerable:false});
+  const cyc={};cyc.self=cyc;cyc.items=[cyc];const sym=Symbol('s');
+  assert.equal(hit({a:[new Set(['x-example.invalid'])]}),true,'scanner sees into arrays and Sets');
+  assert.equal(hit(new Map([['k-example.invalid',1]])),true,'scanner sees Map keys');
+  assert.equal(hit(new Map([['k',{v:'v-example.invalid'}]])),true,'scanner sees Map values');
+  assert.equal(hit(own),true,'scanner sees own non-enumerable properties of a Set');
+  assert.equal(hit({[sym]:'s-example.invalid'}),true,'scanner sees symbol-keyed values');
+  assert.equal(hit(Object.defineProperty({},'h',{value:'h-example.invalid',enumerable:false})),true,'scanner sees non-enumerable properties');
+  assert.equal(hit(cyc),false,'scanner terminates on cycles');}
 }
 {
  const h=harness();h.snapshot(1);h.setNow(146000);h.tick();
