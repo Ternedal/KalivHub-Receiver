@@ -10,6 +10,16 @@ Public, static Google Cast Custom Web Receiver for KalivHub. Read-only by defaul
 - The receiver never calls Home Assistant. When the sender that delivered the latest snapshot announces `control_capabilities` (enabled), the receiver can send `control_request` messages (`turn_on`/`turn_off` for `light`/`switch`/`input_boolean`; `set_temperature` in 0.5 °C steps within 5-35 °C for `climate`) back to that sender, which decides whether to execute them.
 - The ankh is an inline SVG drawing in `index.html`; the original Kaliv logo asset (Kaliv repo `assets/kaliv-ankh-*.webp`) has not been imported.
 
+## What the Nest Hub test covered
+
+The [recorded Cast trial](https://kaliv.dk/hub.html) used a
+[historical receiver](https://github.com/Ternedal/KalivHub-Receiver/commit/a32d4ad6438ede72c2da26ee3d41bb5039c2eb18).
+It demonstrated a reply and session continuity on a physical display.
+[The mirror experiment](https://github.com/Ternedal/KalivHub-Receiver/pull/3)
+closed without merging. [Android voice status and transcripts](https://github.com/Ternedal/KalivHub-Receiver/pull/8)
+are a separate proposal. Displaying text from the phone would still leave
+the Nest Hub microphone and end-to-end Home Assistant controls to be tested.
+
 ## Hosting
 
 GitHub Pages is served from GitHub Actions (**Settings → Pages → Build and deployment → Source: GitHub Actions**). The workflow in `.github/workflows/pages.yml` deploys on pushes to main (and manual dispatch) only after all three receiver tests pass.
